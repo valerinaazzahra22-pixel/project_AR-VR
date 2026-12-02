@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>WOLIO HERITAGE AR — Digital Reconstruction of Benteng Keraton Buton</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070b14">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://aframe.io/releases/1.3.0/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.5/aframe/build/aframe-ar.js"></script>
+</head>
+<body>
+
+<!-- ===================== LAYAR BERANDA ===================== -->
+<div id="home" class="screen">
+  <div class="box">
+    <div class="heritage-pill">🏛️ Digital Cultural Heritage · Kota Baubau</div>
+    <h1>WOLIO HERITAGE AR</h1>
+    <div class="subtitle-tag">Digital Reconstruction of Benteng Keraton Buton</div>
+    <p class="sub">Rekonstruksi arsitektur 3D interaktif berbasis WebAR dengan sistem <b>Dual Historical Mode</b> (Kondisi Masa Kini &amp; Rekonstruksi Masa Kesultanan Buton).</p>
+    <div class="stack">
+      <button id="btnStart" class="primary">▶ Mulai Eksplorasi AR</button>
+      <button id="btnGuide">📖 Panduan Penggunaan</button>
+      <button id="btnAbout">📚 Riset Arsitektur &amp; Sumber</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== GALAT IZIN KAMERA ===================== -->
+<div id="permErr" class="screen" hidden>
+  <div class="box">
+    <div class="heritage-pill">⚠️ Akses Kamera Diperlukan</div>
+    <h1 id="peTitle">Kamera tidak dapat dipakai</h1>
+    <div class="msg" id="peMsg"></div>
+    <div class="stack">
+      <button id="peRetry" class="primary">🔄 Coba Lagi</button>
+      <button id="peBack">‹ Kembali ke Beranda</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== LEMBAR PANDUAN / RISET ===================== -->
+<div id="sheet" class="screen" hidden>
+  <div class="box">
+    <div id="sheetBody"></div>
+    <div class="stack" style="margin-top:16px;"><button id="sheetClose" class="primary">Tutup</button></div>
+  </div>
+</div>
+
+<!-- ===================== VIEWPORT WEBAR ===================== -->
+<div id="arHost"></div>
+
+<div id="scanReticle" hidden>
+  <div class="corner tl"></div><div class="corner tr"></div>
+  <div class="corner bl"></div><div class="corner br"></div>
+  <div class="scan-line"></div>
+</div>
+
+<!-- ===================== HUD ATAS & DUAL HISTORICAL MODE ===================== -->
+<div id="top" class="ui" hidden>
+  <div class="top-bar-row">
+    <button id="btnHome">‹ Beranda</button>
+    <span id="status" class="chip grow">Memuat kamera…</span>
+    <span id="progress" class="chip">0/6 Situs</span>
+    <button id="btnTest" title="Mode uji performa">🧪</button>
+  </div>
+  <div class="mode-switcher-wrap">
+    <div class="mode-toggle" role="group" aria-label="Pilihan Periode Sejarah">
+      <button id="btnModePresent" class="mode-btn active-present">🏛️ Kondisi Sekarang</button>
+      <button id="btnModeHistorical" class="mode-btn">📜 Masa Kesultanan</button>
+    </div>
+    <div id="periodBanner" class="period-banner">🏛️ Periode Aktif: Kondisi Masa Kini (Dokumentasi Cagar Budaya)</div>
+  </div>
+</div>
+
+<div id="trouble" class="ui" hidden>
+  <b>Marker Hiro belum terdeteksi</b>
+  <ul>
+    <li>Pastikan seluruh bingkai hitam marker masuk dalam kotak bidik kamera</li>
+    <li>Gunakan pencahayaan merata dan hindari pantulan silau</li>
+    <li>Jaga jarak kamera ideal antara <b>15–50 cm</b> dari marker</li>
+  </ul>
+  <button id="btnRetryMarker" class="primary" style="width:100%">Mengerti, Pindai Ulang</button>
+</div>
+
+<div id="tp" class="ui" hidden>
+  <div class="head"><b>🧪 Mode Uji (Metrik Performa &amp; Deteksi)</b><button id="tClose">✕</button></div>
+  <div class="row">
+    <label>Kondisi
+      <select id="tKond"><option>Pagi</option><option>Siang terik</option><option>Teduh</option><option>Dalam ruangan</option></select>
+    </label>
+    <label>Jarak
+      <select id="tJarak"><option>15</option><option>30</option><option>50</option></select> cm
+    </label>
+  </div>
+  <div class="row">
+    <button id="tStart" class="primary">▶ Mulai Percobaan</button>
+    <button id="tFail">✖ Catat Gagal</button>
+  </div>
+  <div id="tMsg">Sembunyikan marker, tekan “Mulai Percobaan”, lalu arahkan ke marker.</div>
+  <div id="tSum"></div>
+  <table id="tTab"></table>
+  <div class="row"><button id="tCsv">📋 Salin CSV</button><button id="tReset">Reset</button></div>
+</div>
+
+<!-- ===================== DOCK BAWAH & PANEL INFORMASI ===================== -->
+<div id="bottom" class="ui" hidden>
+  <div id="panel" hidden>
+    <button id="pClose" aria-label="Tutup">✕</button>
+    <div class="badge-row" id="pBadges"></div>
+    <h2 id="pName"></h2>
+    <div class="meta-grid" id="pMeta"></div>
+    <h3 id="pSejarahTitle">📜 Sejarah &amp; Dokumentasi</h3>
+    <p id="pSejarah"></p>
+    <h3>🏗️ Fungsi &amp; Karakter Arsitektur</h3>
+    <p id="pFungsi"></p>
+    <div class="epistemology-box" id="pEpistemology"></div>
+    <div class="source-box" id="pSource"></div>
+    <div class="actions">
+      <button id="btnSpeak" class="primary">🔊 Dengar Narasi</button>
+      <button id="pClose2">Tutup</button>
+    </div>
+  </div>
+  <div id="chips"></div>
+  <div id="tools">
+    <button id="btnSpin" class="off">🔄 Putar</button>
+    <button id="btnSun">☀️ Siang</button>
+    <button id="btnLabel">🏷 Label</button>
+    <label>Skala <input id="size" type="range" min="0.5" max="1.7" step="0.05" value="1"></label>
+  </div>
+</div>
+
+<script src="js/heritage-data.js"></script>
+<script src="js/architecture-builder.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
